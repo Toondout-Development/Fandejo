@@ -37,7 +37,7 @@ function engineSelectOpts(sel) {
     return list.map(e => `<option value="${esc(e)}" ${e === sel ? 'selected' : ''}>${esc(e)}</option>`).join('');
 }
 
-const S = { version: 'v1.0.2', driver: null, user: null, dbs: [], tables: {}, meta: null, db: null, table: null, tab: 'browse', filter: '', browse: { page: 1, per: getPrefs().perPage, sort: '', dir: 'asc', search: '', filters: [], showFilterBar: false }, fkBack: [], sql: '' };
+const S = { version: 'v1.0.3', driver: null, user: null, dbs: [], tables: {}, meta: null, db: null, table: null, tab: 'browse', filter: '', browse: { page: 1, per: getPrefs().perPage, sort: '', dir: 'asc', search: '', filters: [], showFilterBar: false }, fkBack: [], sql: '' };
 
 function showLicenseModal() {
     modal(`<div style="width:min(580px,85vw)"><h3>Fandejo ${esc(S.version)} — License & Attribution</h3>
@@ -916,7 +916,7 @@ async function structure() {
     const my = S.driver === 'mysql';
     const isView = !!r.is_view;
     const isSingleCol = r.columns.length <= 1;
-    C().innerHTML = `${isView ? `<div class="bar"><span class="badge">👁 SQL View</span><button class="primary" id="ev-btn">✎ Edit View Definition</button></div>` : `<div class="bar"><button class="primary" id="ac">+ Add column</button></div>`}
+    C().innerHTML = `<div class="stack">${isView ? `<div class="bar"><span class="badge">👁 SQL View</span><button class="primary" id="ev-btn">✎ Edit View Definition</button></div>` : `<div class="bar"><button class="primary" id="ac">+ Add column</button></div>`}
     <div class="tw"><table><tr><th>#</th><th>Name</th><th>Type</th><th>Null</th><th>Key</th><th>Default</th><th>Extra</th>${my ? '<th>Comment</th>' : ''}${!isView ? '<th></th>' : ''}</tr>${r.columns.map((c, i) => {
         const cantDropSqlite = !my && (c.key === 'PRI' || isSingleCol);
         const dropTitle = !my && c.key === 'PRI' ? 'SQLite cannot drop a PRIMARY KEY column without rebuilding the table' : (isSingleCol ? 'Cannot drop the only column in a table' : '');
@@ -928,7 +928,7 @@ async function structure() {
     ${fk.foreign_keys.length ? `<div class="tw"><table><tr><th>Name</th><th>Columns</th><th>References</th><th>On delete</th><th>On update</th><th></th></tr>${fk.foreign_keys.map((f, n) => `<tr><td><b>${esc(f.name)}</b></td><td>${f.pairs.map(x => `<span class="chip">${esc(x.col)}</span>`).join(' ')}</td><td>${esc((f.ref_db && f.ref_db !== S.db ? f.ref_db + '.' : '') + f.ref_table)} (${f.pairs.map(x => esc(x.ref)).join(', ')})</td><td>${esc(f.on_delete)}</td><td>${esc(f.on_update)}</td><td class="act">${f.droppable ? `<button class="danger ghost" data-df="${n}">Drop</button>` : ''}</td></tr>`).join('')}</table></div>` : '<div class="empty">No foreign keys</div>'}` : ''}
     <div class="bar" style="margin-top:22px"><h3 style="margin:0">Triggers</h3><span class="spacer"></span><button id="atr">+ Add trigger</button></div>
     ${(tr.triggers || []).length ? `<div class="tw"><table><tr><th>Name</th><th>Timing</th><th>Event</th><th>Statement / Body</th><th></th></tr>${tr.triggers.map((t, n) => `<tr><td><b>${esc(t.name)}</b></td><td><span class="badge">${esc(t.timing)}</span></td><td><span class="lvl lvl-database">${esc(t.event)}</span></td><td><code style="font-size:12px">${esc(t.body)}</code></td><td class="act"><button class="danger ghost" data-dtr="${n}">Drop</button></td></tr>`).join('')}</table></div>` : '<div class="empty">No triggers on this ' + (isView ? 'view' : 'table') + '</div>'}
-    <h3>CREATE statement</h3><pre>${esc(r.create)}</pre>`;
+    <h3>CREATE statement</h3><pre>${esc(r.create)}</pre></div>`;
     if ($('#ev-btn')) $('#ev-btn').onclick = () => viewEditor({ name: S.table, select: r.view_select || r.create });
     C().querySelectorAll('[data-dc]:not([disabled])').forEach(b => b.onclick = () => confirmDo(`Drop column ${b.dataset.dc}? Its data will be lost.`, async () => { await api('drop_column', { db: S.db, table: S.table, column: b.dataset.dc }); render(); }));
     C().querySelectorAll('[data-ec]').forEach(b => b.onclick = () => columnEditor(r.columns, r.columns[b.dataset.ec]));
@@ -1050,7 +1050,7 @@ async function dbObjectsView() {
     const routs = rtRes.routines || [];
     const evts = rtRes.events || [];
 
-    C().innerHTML = `<div class="bar"><h3 style="margin:0">👁 Views (${views.length})</h3><span class="spacer"></span><button class="primary" id="do-nv">+ New View</button></div>
+    C().innerHTML = `<div class="stack"><div class="bar"><h3 style="margin:0">👁 Views (${views.length})</h3><span class="spacer"></span><button class="primary" id="do-nv">+ New View</button></div>
       ${views.length ? `<div class="tw"><table><tr><th>View Name</th><th>Actions</th></tr>${views.map(v => `<tr><td><a href="#" data-vw="${esc(v.name)}" style="color:var(--accent)"><b>👁 ${esc(v.name)}</b></a></td><td class="act"><button class="ghost" data-evw="${esc(v.name)}">✎ Edit</button><button class="ghost danger" data-dvw="${esc(v.name)}">Drop</button></td></tr>`).join('')}</table></div>` : '<div class="empty" style="padding:18px">No views in this database</div>'}
 
       <div class="bar" style="margin-top:22px"><h3 style="margin:0">⚡ Triggers (${trigs.length})</h3><span class="spacer"></span><button class="primary" id="do-ntr">+ New Trigger</button></div>
@@ -1060,7 +1060,7 @@ async function dbObjectsView() {
       ${routs.length ? `<div class="tw"><table><tr><th>Name</th><th>Type</th><th>Returns</th><th>Definition</th><th></th></tr>${routs.map((r, i) => `<tr><td><b>${esc(r.name)}</b></td><td><span class="lvl lvl-${r.type === 'FUNCTION' ? 'table' : 'database'}">${esc(r.type)}</span></td><td><code>${esc(r.returns || '–')}</code></td><td><code style="font-size:12px">${esc(r.body || r.sql)}</code></td><td class="act"><button class="ghost" data-rrun="${i}">▶ Call</button><button class="ghost danger" data-drt="${i}">Drop</button></td></tr>`).join('')}</table></div>` : '<div class="empty" style="padding:18px">No stored procedures or functions in this database</div>'}
 
       ${evts.length ? `<div class="bar" style="margin-top:22px"><h3 style="margin:0">⏱ Scheduled Events (${evts.length})</h3></div>
-      <div class="tw"><table><tr><th>Event</th><th>Type</th><th>Schedule</th><th>Status</th><th>Definition</th></tr>${evts.map(e => `<tr><td><b>${esc(e.name)}</b></td><td>${esc(e.type)}</td><td>${esc(e.execute_at || ('EVERY ' + (e.interval_val || '') + ' ' + (e.interval_field || '')))}</td><td><span class="badge">${esc(e.status)}</span></td><td><code style="font-size:12px">${esc(e.body)}</code></td></tr>`).join('')}</table></div>` : ''}` : ''}`;
+      <div class="tw"><table><tr><th>Event</th><th>Type</th><th>Schedule</th><th>Status</th><th>Definition</th></tr>${evts.map(e => `<tr><td><b>${esc(e.name)}</b></td><td>${esc(e.type)}</td><td>${esc(e.execute_at || ('EVERY ' + (e.interval_val || '') + ' ' + (e.interval_field || '')))}</td><td><span class="badge">${esc(e.status)}</span></td><td><code style="font-size:12px">${esc(e.body)}</code></td></tr>`).join('')}</table></div>` : ''}` : ''}</div>`;
 
     $('#do-nv').onclick = () => viewEditor();
     $('#do-ntr').onclick = () => triggerEditor(S.tables[S.db]?.[0]?.name || '');

@@ -97,7 +97,7 @@ function fandejo_version(): string {
         $v = trim((string)@file_get_contents($vf));
         if ($v !== '') return $v;
     }
-    return 'v1.0.2';
+    return 'v1.0.3';
 }
 
 /** Load config.php (from project root or public/, or FANDEJO_CONFIG env var) combined with sensible defaults. */
